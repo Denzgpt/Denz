@@ -68,7 +68,7 @@ table{border-collapse:collapse;width:100%;margin-top:6px;font-variant-numeric:ta
 <main id="main"></main>
 </div>
 <script>
-let G={},tab=null,interval='1d',F={},DESK=null;
+let G={},tab=null,interval='1d',F={},DESK=null,CATS=null;
 const $=s=>document.querySelector(s),fmt=(x,d=2)=>x==null?'–':Number(x).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=x=>Math.round(x*100)+'%',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ago=t=>{if(!t)return'no data';const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+'s ago':s<5400?Math.round(s/60)+'m ago':s<172800?Math.round(s/3600)+'h ago':Math.round(s/86400)+'d ago'};
@@ -88,6 +88,12 @@ function draw(h){const c=document.getElementById('c-'+h.symbol.replace(/\W/g,'_'
   call=`<div class="call"><div><div class="eyebrow">Most likely · next ${d.horizon} ${interval=='1h'?'hours':'trading days'}</div><div class="big">${T.name}</div><div class="rng">${h.currency} ${rng}</div></div><div><div class="pct">${pct(A.topProb)}</div><div style="text-align:right"><span class="tag s${lvl}">${A.confidence}</span></div></div></div><p class="sum">${esc(A.summary)}</p>`;
   bar=`<div class="sbar">${A.scenarios.map((s,i)=>`<div class="${i==A.top?'top':''}" style="flex:${Math.max(s.prob,.05)}">${s.prob>=.09?pct(s.prob):''}</div>`).join('')}</div><div class="slab">${A.scenarios.map(s=>`<span style="flex:${Math.max(s.prob,.05)}">${s.prob>=.13?s.name:''}</span>`).join('')}</div>`;
   facts=`<div class="facts"><div><span>Chance of ending up</span><b class="${d.probUp>=.5?'up':'dn'}">${pct(d.probUp)}</b></div><div><span>Likely low (P10)</span><b>${fmt(d.p10.at(-1))}</b></div><div><span>Likely high (P90)</span><b>${fmt(d.p90.at(-1))}</b></div><div><span>Simulated paths</span><b>${d.samples}</b></div></div>`;
+  {const E=A.evidence,T2=A.scenarios[A.top],tr=E.trend<=-.25?'down':E.trend>=.25?'up':'flat',rs=E.rsi<35?'oversold':E.rsi>65?'stretched':'neutral';
+   const why=`${T2.name} is the most likely of five scenarios (${pct(A.topProb)}). Basis: price is ${tr} against its 50-day average (score ${E.trend}), RSI ${E.rsi} (${rs}), typical move ${E.volPerBarPct}% per bar. ${A.topProb<.32?'No scenario stands out, so this is a weak call.':'One scenario leads, but treat it as a lean, not a forecast.'}`;
+   notes+=`<div class="note"><b>Why this call</b>: ${esc(why)}</div>`;
+   const C=CATS&&CATS.items&&CATS.items[h.symbol.split(' ')[0]];
+   if(C)notes+=`<div class="note evt"><b>Recent news</b> (${esc(C.src)}): ${esc(C.text)}${C.url?` <a href="${esc(C.url)}" target="_blank" rel="noopener">source</a>`:''}</div>`;
+   if(CATS&&CATS.macro)notes+=`<div class="note"><b>Market backdrop</b> (${esc(CATS.macro.src)}): ${esc(CATS.macro.text)} <a href="${esc(CATS.macro.url)}" target="_blank" rel="noopener">source</a></div>`}
   const D=DESK&&DESK.notes&&DESK.notes[h.symbol.split(' ')[0]];
   if(D)notes+=`<div class="note"><b>Desk view</b> (${esc(D.src)}): ${esc(D.text)}</div>`;
   if(A.events.length)notes+=`<div class="note evt"><b>Event risk in this window:</b> ${A.events.map(x=>esc(x.date.slice(5)+' · '+x.label+(x.verified?'':' [unverified]'))).join('<br>')}</div>`;
@@ -120,7 +126,7 @@ function chart(cv,d,h){const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientH
  if(h.option&&h.option.strike>lo&&h.option.strike<hi){x.strokeStyle='#d9a441';x.setLineDash([6,3]);x.beginPath();x.moveTo(0,Y(h.option.strike));x.lineTo(W-55,Y(h.option.strike));x.stroke();x.setLineDash([]);x.fillStyle='#d9a441';x.fillText('strike '+h.option.strike,8,Y(h.option.strike)-4)}}
 async function loadForecasts(){const hs=G[tab]||[],t=tab,hz=interval=='1h'?24:10;await Promise.all(hs.map(async h=>{try{F[h.symbol]=await j(`/api/forecast?sym=${encodeURIComponent(h.symbol)}&interval=${interval}&horizon=${hz}`);delete F[h.symbol+'!err']}catch(e){F[h.symbol+'!err']=e.message}
   if(t==tab)draw(h)}))}
-async function refreshHoldings(){try{const d=await j('/api/holdings');G=d.groups;DESK=d.desk;
+async function refreshHoldings(){try{const d=await j('/api/holdings');G=d.groups;DESK=d.desk;CATS=d.catalysts;
   $('#chips').innerHTML=`<span class="chip ro">Read-only</span><span class="chip">Engine <b>${esc(d.engine)}</b></span><span class="chip">Holdings <b>${Object.values(G).reduce((a,v)=>a+v.length,0)}</b></span><span class="chip">Groups <b>${Object.keys(G).length}</b></span>${window.SNAPSHOT_AT?`<span class="chip">Updated <b>${new Date(window.SNAPSHOT_AT*1000).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b> · refreshed every weekday morning</span>`:''}`;
   swarm();if(!tab||!G[tab])tab=Object.keys(G).sort()[0];tabs();if(!Object.keys(F).length){render();loadForecasts()}else(G[tab]||[]).forEach(draw)}catch(e){$('#main').innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
 refreshHoldings();setInterval(refreshHoldings,10000);setInterval(()=>{if(tab)loadForecasts()},30000);

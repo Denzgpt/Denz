@@ -26,7 +26,9 @@ def api_holdings():
         out.setdefault(g[h["symbol"]], []).append({**h, "price": m.get("price"), "asof": m.get("asof"), "prevClose": m.get("prevClose")})
     try: desk = json.load(open(os.path.join(HERE, "desk_notes.json")))
     except Exception: desk = None
-    return {"groups": out, "now": int(time.time()), "desk": desk, **forecast.engine_status()}
+    try: cats = json.load(open(os.path.join(HERE, "catalysts.json")))
+    except Exception: cats = None
+    return {"groups": out, "now": int(time.time()), "desk": desk, "catalysts": cats, **forecast.engine_status()}
 
 def api_forecast(sym, interval, horizon):
     hs = {h["symbol"]: h for h in load_holdings()}
