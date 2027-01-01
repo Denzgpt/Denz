@@ -1,3 +1,10 @@
-{"asof": "2026-11-09T08:37:00Z", "regime": "Fear-tinged chop after Thursday's shock (QQQ -6.5%). CPI Tuesday.", "global_pause": false,
- "veto": {"NVDA": "Drop of 4.7% pre-market with no verified cause; wait for explanation.", "TTWO": "Earnings after the close on 9 Nov (binary event)."},
- "bots": [], "decision": "No trade overall."}
+{
+ "asof": "2026-11-25",
+ "regime": "Whipsaw 25 Nov: QQQ hit -4.8% intraday then recovered to about -1%, chips still down; US closed Thu 26 Nov, half day Fri 27 Nov; CRWD earnings 1-2 Dec; Fed 8-9 Dec priced for a hike; no thesis-breaking news found (2026-11-25); NVDA veto kept.",
+ "global_pause": false,
+ "veto": {
+  "NVDA": "Board probe and unverified leadership reports after 11-17 results; a reported 23 Nov CEO reinstatement is not confirmed by a primary source I could find; veto kept (rechecked 2026-11-24)."
+ },
+ "bots": [],
+ "decision": "No trade overall."
+}
